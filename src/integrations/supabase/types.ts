@@ -867,6 +867,9 @@ export type Database = {
           organisation_id: string
           phone: string | null
           revenue: number | null
+          sms_opted_out_at: string | null
+          whatsapp_opted_out_at: string | null
+          email_opted_out_at: string | null
           status: string
           tags: string[] | null
           updated_at: string
@@ -890,6 +893,9 @@ export type Database = {
           organisation_id: string
           phone?: string | null
           revenue?: number | null
+          sms_opted_out_at?: string | null
+          whatsapp_opted_out_at?: string | null
+          email_opted_out_at?: string | null
           status?: string
           tags?: string[] | null
           updated_at?: string
@@ -913,6 +919,9 @@ export type Database = {
           organisation_id?: string
           phone?: string | null
           revenue?: number | null
+          sms_opted_out_at?: string | null
+          whatsapp_opted_out_at?: string | null
+          email_opted_out_at?: string | null
           status?: string
           tags?: string[] | null
           updated_at?: string
@@ -1190,6 +1199,7 @@ export type Database = {
         Args: { _organisation_id: string }
         Returns: Json
       }
+      opt_out_phone: { Args: { _e164: string }; Returns: number }
       has_org_permission: {
         Args: {
           _organisation_id: string

@@ -5,6 +5,7 @@ import { normalizePhone } from "@/lib/twilio";
 import { renderTemplate } from "@/lib/render-template";
 import { DAILY_MESSAGE_CAP, TIER_LIMITS } from "@/lib/limits";
 import { canSendOn } from "@/lib/access";
+import { emailUnsubscribeFooter } from "@/lib/opt-out";
 import {
   type Channel,
   missingSendexaEnv,
@@ -198,11 +199,12 @@ export async function POST(req: Request) {
         params: template!.variables.map((name) => vars[name] ?? ""),
       });
     } else {
+      const footer = emailUnsubscribeFooter(patient.id, authed.organisationName);
       result = await sendSendexaEmail({
         to: email!,
         subject,
-        html: textToHtml(text),
-        text,
+        html: textToHtml(text) + footer.html,
+        text: text + footer.text,
         // Patients see the practice, and replies go to the practice, not to our no-reply address.
         fromName: `${authed.organisationName} via KeptCare`,
         replyTo: org.email?.trim() || undefined,

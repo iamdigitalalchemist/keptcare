@@ -14,6 +14,10 @@ export interface Patient {
   consentSms: boolean;
   consentEmail: boolean;
   consentWhatsapp: boolean;
+  /** When the patient opted themself out (STOP reply / unsubscribe link), if ever. */
+  smsOptedOutAt?: string | null;
+  whatsappOptedOutAt?: string | null;
+  emailOptedOutAt?: string | null;
   notes: string;
   revenue: number;
 }
