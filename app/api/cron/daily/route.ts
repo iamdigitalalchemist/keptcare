@@ -27,7 +27,10 @@ export async function GET(req: Request) {
   const { data: automationsQueued, error: enqueueErr } = await supabaseAdmin.rpc("enqueue_automation_messages");
   if (enqueueErr) console.error("[cron] enqueue_automation_messages failed", enqueueErr);
 
-  // Sends automations plus anything a campaign left queued.
+  const { error: campaignErr } = await supabaseAdmin.rpc("mark_due_campaigns_sent");
+  if (campaignErr) console.error("[cron] mark_due_campaigns_sent failed", campaignErr);
+
+  // Sends automations plus scheduled or leftover campaign messages.
   const queue = await processMessageQueue({ timeBudgetMs: 40_000 }).catch((err) => {
     console.error("[cron] message queue failed", err);
     return null;

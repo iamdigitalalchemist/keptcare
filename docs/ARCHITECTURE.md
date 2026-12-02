@@ -134,7 +134,7 @@ permissions, and has an `updated_at` trigger.
 | Billing (PayFast) | Working in sandbox |
 | One-off SMS / WhatsApp / email from patient detail | Working via Sendexa (needs `SENDEXA_*` env). Channel must be in the tier; SMS and WhatsApp need paid access (never the trial), email works in the trial; requires `communications.write`; 500 messages per org per 24h |
 | Automations | Run daily by `/api/cron/daily` at 08:00 SAST: `enqueue_automation_messages()` matches active rules into `message_queue` (idempotent per patient + visit / appointment), then `processMessageQueue()` sends within 08:00–19:00 SAST, re-checking plan, consent and the daily cap. `patients_affected` / `last_triggered` are real |
-| Campaigns | **Stored only** until #13 |
+| Campaigns | Send or schedule from the Campaigns page: the browser resolves the segment, shows consented recipients and SMS parts, and `/api/campaigns/send` re-checks each patient and queues them in `message_queue` (sent 08:00–19:00 SAST, 500/day cap). Stats come from `campaign_stats()` |
 | WhatsApp templates, delivery webhook payload | Built against Sendexa's docs; confirm with a real send (see `sendexa.md`) |
 | Loyalty, referrals, segments, alerts | CRUD and display. Points and alerts are not computed automatically |
 

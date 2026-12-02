@@ -47,6 +47,7 @@ export async function processMessageQueue(opts: {
     .from("message_queue")
     .select("id, organisation_id, patient_id, channel, template_id, attempts")
     .eq("status", "queued")
+    .lte("send_after", new Date().toISOString())
     .order("created_at")
     .limit(opts.limit ?? 300);
   if (opts.source) query = query.eq("source", opts.source);

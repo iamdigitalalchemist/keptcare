@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { Campaign, MessageTemplate, PatientSegment } from "@/lib/types";
+import type { Campaign, MessageTemplate, Patient, PatientSegment } from "@/lib/types";
+import { getMatchingPatients } from "@/components/AddSegmentDialog";
 
 interface AddCampaignDialogProps {
   open: boolean;
@@ -12,9 +13,10 @@ interface AddCampaignDialogProps {
   onAdd: (campaign: Campaign) => void;
   messageTemplates: MessageTemplate[];
   patientSegments: PatientSegment[];
+  patients: Patient[];
 }
 
-export function AddCampaignDialog({ open, onOpenChange, onAdd, messageTemplates, patientSegments }: AddCampaignDialogProps) {
+export function AddCampaignDialog({ open, onOpenChange, onAdd, messageTemplates, patientSegments, patients }: AddCampaignDialogProps) {
   const [form, setForm] = useState({
     name: "",
     channel: "email" as "sms" | "email" | "whatsapp",
@@ -25,14 +27,16 @@ export function AddCampaignDialog({ open, onOpenChange, onAdd, messageTemplates,
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const segment = patientSegments.find((s) => s.name === form.segment);
     const campaign: Campaign = {
       id: `cp-${Date.now()}`,
       name: form.name,
-      status: form.scheduledDate ? "scheduled" : "draft",
+      // Stays a draft until sent or scheduled from the Send dialog, which queues it.
+      status: "draft",
       channel: form.channel,
       templateId: form.templateId,
       segment: form.segment || "All patients",
-      recipientCount: Math.floor(Math.random() * 100) + 10,
+      recipientCount: segment ? getMatchingPatients(patients, segment).length : patients.length,
       sentCount: 0,
       openRate: 0,
       scheduledDate: form.scheduledDate || null,
@@ -90,7 +94,7 @@ export function AddCampaignDialog({ open, onOpenChange, onAdd, messageTemplates,
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="scheduleDate">Schedule Date (optional)</Label>
+            <Label htmlFor="scheduleDate">Planned date (optional; you'll confirm when sending)</Label>
             <Input id="scheduleDate" type="date" value={form.scheduledDate} onChange={e => setForm(f => ({ ...f, scheduledDate: e.target.value }))} />
           </div>
           <DialogFooter>

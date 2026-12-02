@@ -37,6 +37,7 @@ export type Database = {
       message_queue: {
         Row: {
           attempts: number
+          send_after: string
           channel: string
           claimed_at: string | null
           communication_log_id: string | null
@@ -54,6 +55,7 @@ export type Database = {
         }
         Insert: {
           attempts?: number
+          send_after?: string
           channel: string
           claimed_at?: string | null
           communication_log_id?: string | null
@@ -71,6 +73,7 @@ export type Database = {
         }
         Update: {
           attempts?: number
+          send_after?: string
           channel?: string
           claimed_at?: string | null
           communication_log_id?: string | null
@@ -1276,6 +1279,11 @@ export type Database = {
         Returns: Json
       }
       get_platform_admin_overview: { Args: never; Returns: Json }
+      mark_due_campaigns_sent: { Args: never; Returns: number }
+      campaign_stats: {
+        Args: { _organisation_id: string }
+        Returns: { campaign_id: string; queued: number; sent: number; delivered: number; failed: number; skipped: number }[]
+      }
       enqueue_automation_messages: { Args: never; Returns: number }
       refresh_patient_statuses: { Args: never; Returns: number }
       get_platform_organisation_detail: {
