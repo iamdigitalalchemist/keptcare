@@ -34,6 +34,60 @@ export type Database = {
   }
   public: {
     Tables: {
+      message_queue: {
+        Row: {
+          attempts: number
+          channel: string
+          claimed_at: string | null
+          communication_log_id: string | null
+          created_at: string
+          error: string | null
+          id: string
+          idempotency_key: string
+          organisation_id: string
+          patient_id: string
+          processed_at: string | null
+          source: string
+          source_id: string
+          status: string
+          template_id: string | null
+        }
+        Insert: {
+          attempts?: number
+          channel: string
+          claimed_at?: string | null
+          communication_log_id?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          idempotency_key: string
+          organisation_id: string
+          patient_id: string
+          processed_at?: string | null
+          source: string
+          source_id: string
+          status?: string
+          template_id?: string | null
+        }
+        Update: {
+          attempts?: number
+          channel?: string
+          claimed_at?: string | null
+          communication_log_id?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          idempotency_key?: string
+          organisation_id?: string
+          patient_id?: string
+          processed_at?: string | null
+          source?: string
+          source_id?: string
+          status?: string
+          template_id?: string | null
+        }
+        Relationships: []
+      }
       billing_emails: {
         Row: {
           created_at: string
@@ -1222,6 +1276,7 @@ export type Database = {
         Returns: Json
       }
       get_platform_admin_overview: { Args: never; Returns: Json }
+      enqueue_automation_messages: { Args: never; Returns: number }
       refresh_patient_statuses: { Args: never; Returns: number }
       get_platform_organisation_detail: {
         Args: { _organisation_id: string }
