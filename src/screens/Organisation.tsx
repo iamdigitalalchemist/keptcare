@@ -156,9 +156,23 @@ export default function OrganisationPage() {
 
     const link = `${window.location.origin}/accept-invite?token=${token}`;
     setLastInviteLink(link);
+    const invitedEmail = inviteEmail;
     setInviteEmail("");
-    await navigator.clipboard?.writeText(link).catch(() => undefined);
-    toast.success("Invitation created. The invite link was copied if clipboard access is available.");
+
+    // Email it; if that fails, fall back to copying the link.
+    const { data: { session } } = await supabase.auth.getSession();
+    const res = await fetch("/api/invitations/email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token ?? ""}` },
+      body: JSON.stringify({ token }),
+    }).catch(() => null);
+    if (res?.ok) {
+      toast.success(`Invitation emailed to ${invitedEmail}.`);
+    } else {
+      const { error: emailError } = (await res?.json().catch(() => ({}))) ?? {};
+      await navigator.clipboard?.writeText(link).catch(() => undefined);
+      toast.warning(`Invitation created, but the email didn't send${emailError ? ` (${emailError})` : ""}. Share the link below instead; it was copied if clipboard access is available.`);
+    }
     await loadOverview();
   };
 
@@ -299,7 +313,7 @@ export default function OrganisationPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">Invite User</CardTitle>
-                <CardDescription>Create an invite link for a new or existing user.</CardDescription>
+                <CardDescription>Email an invitation to a new or existing user. The link is also shown below so you can share it yourself.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <form onSubmit={createInvitation} className="grid sm:grid-cols-[1fr_220px_auto] gap-3 items-end">
