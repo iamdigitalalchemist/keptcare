@@ -110,6 +110,8 @@ export async function sendSendexaEmail(opts: {
   subject: string;
   html: string;
   text: string;
+  fromName?: string;
+  replyTo?: string;
 }): Promise<SendResult> {
   const res = await sendexaPost<{ messageId: string }>("/email/send", {
     from: process.env.SENDEXA_EMAIL_FROM,
@@ -117,6 +119,9 @@ export async function sendSendexaEmail(opts: {
     subject: opts.subject,
     html: opts.html,
     text: opts.text,
+    // Optional fields per docs.sendexa.co/docs/email/send; omitted when unset.
+    ...(opts.fromName ? { fromName: opts.fromName } : {}),
+    ...(opts.replyTo ? { replyTo: opts.replyTo } : {}),
   });
   return { id: res.messageId, status: "sent" };
 }
