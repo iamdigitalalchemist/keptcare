@@ -129,7 +129,7 @@ permissions, and has an `updated_at` trigger.
 
 | Feature | Status |
 |---|---|
-| Patients, appointments, CSV import | Working CRUD |
+| Patients, appointments, CSV import | Working CRUD. Patient status (active / overdue / inactive) is worked out from last visit and the practice recall interval, by DB trigger plus a daily cron (`/api/cron/daily`). Completing an appointment updates last visit and visit count |
 | Roles, invites, org settings | Working. Invite links are copied to the clipboard, not emailed |
 | Billing (PayFast) | Working in sandbox |
 | One-off SMS / WhatsApp / email from patient detail | Working via Sendexa (needs `SENDEXA_*` env). Channel must be in the tier; SMS and WhatsApp need paid access (never the trial), email works in the trial; requires `communications.write`; 500 messages per org per 24h |
@@ -160,6 +160,7 @@ back from Vercel. If a value is lost, get it again from the source in the table.
 | `SENDEXA_EMAIL_FROM` | Email sender address | Production, Preview, Development | No | An address on a domain verified in Sendexa, e.g. `hello@kept-care.co.za` |
 | `SENDEXA_WHATSAPP_LANGUAGE` | WhatsApp template language (optional, default `en`) | Production, Preview, Development | No | Language code of your approved templates |
 | `SENDEXA_WEBHOOK_SECRET` | Verifying `/api/sendexa/webhook` | Production (and Preview if it has a webhook) | **Yes** | Sendexa dashboard → Settings → Webhooks → Generate Secret |
+| `CRON_SECRET` | Authorising Vercel Cron calls to `/api/cron/daily` (`src/lib/cron.ts`) | Production | **Yes** | Any long random string (e.g. `openssl rand -hex 32`). Vercel sends it automatically as a bearer token. Without it the cron route refuses every call |
 
 Only five values are true secrets and stay Sensitive: `SUPABASE_SERVICE_ROLE_KEY`,
 `PAYFAST_MERCHANT_KEY`, `PAYFAST_PASSPHRASE`, `SENDEXA_API_TOKEN` and `SENDEXA_WEBHOOK_SECRET`.

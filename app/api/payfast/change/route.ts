@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { sendBillingEmail } from "@/lib/billing-emails";
 import { getAuthedOrg } from "@/lib/api-auth";
 import { supabaseAdmin } from "@/integrations/supabase/admin";
 import { PLAN_PRICES_ZAR, planPriceCents, type Tier } from "@/lib/payfast";
@@ -114,6 +115,16 @@ export async function POST(req: Request) {
   if (updErr) {
     console.error("[payfast] failed to record plan change", updErr);
     return NextResponse.json({ error: "Failed to record the plan change" }, { status: 500 });
+  }
+
+  // Undoing a scheduled downgrade isn't a change worth an email.
+  if (!cancelledDowngrade) {
+    await sendBillingEmail(authed.organisationId, crypto.randomUUID(), {
+      kind: "plan_changed",
+      tier,
+      isUpgrade,
+      effectiveAt: org.subscription_period_end ?? null,
+    });
   }
 
   return NextResponse.json({
