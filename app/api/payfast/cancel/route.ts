@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuthedOrg } from "@/lib/api-auth";
 import { supabaseAdmin } from "@/integrations/supabase/admin";
 import { cancelSubscription } from "@/lib/payfast-api";
+import { sendBillingEmail } from "@/lib/billing-emails";
 
 export const runtime = "nodejs";
 
@@ -24,7 +25,7 @@ export async function POST(req: Request) {
   // Look up the org's token.
   const { data: org, error: orgErr } = await supabaseAdmin
     .from("organisations")
-    .select("payfast_token")
+    .select("payfast_token, subscription_period_end")
     .eq("id", authed.organisationId)
     .maybeSingle();
 
@@ -41,6 +42,11 @@ export async function POST(req: Request) {
     .from("organisations")
     .update({ payfast_token: null })
     .eq("id", authed.organisationId);
+
+  await sendBillingEmail(authed.organisationId, org.payfast_token, {
+    kind: "cancelled",
+    accessUntil: org.subscription_period_end ?? null,
+  });
 
   return NextResponse.json({ ok: true });
 }

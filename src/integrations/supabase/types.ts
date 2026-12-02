@@ -34,6 +34,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      billing_emails: {
+        Row: {
+          created_at: string
+          kind: string
+          organisation_id: string
+          ref: string
+          sent_to: string
+        }
+        Insert: {
+          created_at?: string
+          kind: string
+          organisation_id: string
+          ref: string
+          sent_to: string
+        }
+        Update: {
+          created_at?: string
+          kind?: string
+          organisation_id?: string
+          ref?: string
+          sent_to?: string
+        }
+        Relationships: []
+      }
       alerts: {
         Row: {
           alert_date: string
@@ -700,6 +724,7 @@ export type Database = {
           payfast_token: string | null
           pending_tier: Database["public"]["Enums"]["subscription_tier"] | null
           phone: string | null
+          recall_interval_months: number
           slug: string | null
           status: string
           subscription_active: boolean
@@ -719,6 +744,7 @@ export type Database = {
           payfast_token?: string | null
           pending_tier?: Database["public"]["Enums"]["subscription_tier"] | null
           phone?: string | null
+          recall_interval_months?: number
           slug?: string | null
           status?: string
           subscription_active?: boolean
@@ -738,6 +764,7 @@ export type Database = {
           payfast_token?: string | null
           pending_tier?: Database["public"]["Enums"]["subscription_tier"] | null
           phone?: string | null
+          recall_interval_months?: number
           slug?: string | null
           status?: string
           subscription_active?: boolean
@@ -1195,6 +1222,7 @@ export type Database = {
         Returns: Json
       }
       get_platform_admin_overview: { Args: never; Returns: Json }
+      refresh_patient_statuses: { Args: never; Returns: number }
       get_platform_organisation_detail: {
         Args: { _organisation_id: string }
         Returns: Json
