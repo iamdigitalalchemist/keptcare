@@ -1,25 +1,15 @@
 import { NextResponse } from "next/server";
 import { getAuthedOrg } from "@/lib/api-auth";
 import { supabaseAdmin } from "@/integrations/supabase/admin";
-import { normalizePhone } from "@/lib/twilio";
-import { renderTemplate } from "@/lib/render-template";
 import { DAILY_MESSAGE_CAP, TIER_LIMITS } from "@/lib/limits";
 import { canSendOn } from "@/lib/access";
-import {
-  type Channel,
-  missingSendexaEnv,
-  sendSendexaEmail,
-  sendSendexaSms,
-  sendSendexaWhatsAppTemplate,
-  textToHtml,
-  SendexaError,
-} from "@/lib/sendexa";
+import { type Channel, missingSendexaEnv } from "@/lib/sendexa";
+import { CHANNEL_LABEL as LABEL, deliverMessage } from "@/lib/deliver-message";
 
 export const runtime = "nodejs";
 
 const CHANNELS: Channel[] = ["sms", "whatsapp", "email"];
 const CONSENT_COLUMN = { sms: "consent_sms", whatsapp: "consent_whatsapp", email: "consent_email" } as const;
-const LABEL = { sms: "SMS", whatsapp: "WhatsApp", email: "email" } as const;
 
 // POST /api/messages/send — send a patient message through Sendexa.
 // Body: { channel: "sms" | "whatsapp" | "email", patientId } plus either
@@ -85,7 +75,7 @@ export async function POST(req: Request) {
     }),
     supabaseAdmin
       .from("organisations")
-      .select("subscription_tier, subscription_active, subscription_period_end, trial_ends_at, status")
+      .select("subscription_tier, subscription_active, subscription_period_end, trial_ends_at, status, email")
       .eq("id", authed.organisationId)
       .maybeSingle(),
     supabaseAdmin
@@ -150,86 +140,24 @@ export async function POST(req: Request) {
     );
   }
 
-  const phone = channel === "email" ? null : normalizePhone(patient.phone ?? "");
-  const email = channel === "email" ? (patient.email ?? "").trim() : null;
-  if (channel !== "email" && !phone) {
-    return NextResponse.json({ error: "Patient has no valid phone number" }, { status: 422 });
-  }
-  if (channel === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email!)) {
-    return NextResponse.json({ error: "Patient has no valid email address" }, { status: 422 });
+  if (templateRes && (templateRes.error || !templateRes.data)) {
+    return NextResponse.json({ error: "Template not found" }, { status: 404 });
   }
 
-  const vars: Record<string, string> = {
-    patient_name: `${patient.first_name} ${patient.last_name}`.trim(),
-    first_name: patient.first_name,
-    last_name: patient.last_name,
-    practice_name: authed.organisationName,
-    ...body.variables,
-  };
-
-  let text = body.message ?? "";
-  let subject = body.subject?.trim() || (channel === "email" ? `Message from ${authed.organisationName}` : LABEL[channel]);
-  let template: { name: string; variables: string[] } | null = null;
-  if (templateRes) {
-    const t = templateRes.data;
-    if (templateRes.error || !t) {
-      return NextResponse.json({ error: "Template not found" }, { status: 404 });
-    }
-    if (t.channel !== channel) {
-      return NextResponse.json({ error: `Template is not a ${LABEL[channel]} template` }, { status: 400 });
-    }
-    text = renderTemplate(t.body, vars);
-    subject = channel === "email" && t.subject ? renderTemplate(t.subject, vars) : t.name;
-    template = { name: t.name, variables: t.variables ?? [] };
+  const outcome = await deliverMessage({
+    organisationId: authed.organisationId,
+    practiceName: authed.organisationName,
+    practiceEmail: org.email,
+    channel,
+    patient,
+    message: body.message,
+    subject: body.subject,
+    template: templateRes?.data ?? null,
+    variables: body.variables,
+  });
+  if ("error" in outcome) {
+    return NextResponse.json({ error: outcome.error }, { status: outcome.status });
   }
 
-  if (!text.trim()) {
-    return NextResponse.json({ error: "Message is empty" }, { status: 400 });
-  }
-
-  let result;
-  try {
-    if (channel === "sms") {
-      result = await sendSendexaSms({ to: phone!, text });
-    } else if (channel === "whatsapp") {
-      result = await sendSendexaWhatsAppTemplate({
-        to: phone!,
-        templateName: template!.name,
-        params: template!.variables.map((name) => vars[name] ?? ""),
-      });
-    } else {
-      result = await sendSendexaEmail({
-        to: email!,
-        subject,
-        html: textToHtml(text),
-        text,
-      });
-    }
-  } catch (err) {
-    const message = err instanceof SendexaError ? err.message : `Failed to send ${LABEL[channel]}`;
-    console.error(`[sendexa] ${channel} send failed`, { patientId: patient.id, err });
-    return NextResponse.json({ error: message }, { status: 502 });
-  }
-
-  const { data: log, error: logErr } = await supabaseAdmin
-    .from("communication_logs")
-    .insert({
-      organisation_id: authed.organisationId,
-      patient_id: patient.id,
-      channel,
-      subject,
-      body: text,
-      status: "sent",
-      sent_at: new Date().toISOString(),
-      provider_message_sid: result.id,
-    })
-    .select("id")
-    .single();
-
-  if (logErr) {
-    // The message went out; a logging failure shouldn't read as a send failure.
-    console.error("[sendexa] failed to write communication log", logErr);
-  }
-
-  return NextResponse.json({ id: result.id, status: result.status, logId: log?.id ?? null });
+  return NextResponse.json({ id: outcome.result.id, status: outcome.result.status, logId: outcome.logId });
 }
