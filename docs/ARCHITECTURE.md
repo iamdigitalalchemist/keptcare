@@ -130,7 +130,7 @@ permissions, and has an `updated_at` trigger.
 | Feature | Status |
 |---|---|
 | Patients, appointments, CSV import | Working CRUD |
-| Roles, invites, org settings | Working. Invite links are copied to the clipboard, not emailed |
+| Roles, invites, org settings | Working. Invitations are emailed via Sendexa (`/api/invitations/email`); the link is also shown to copy as a fallback |
 | Billing (PayFast) | Working in sandbox |
 | One-off SMS / WhatsApp / email from patient detail | Working via Sendexa (needs `SENDEXA_*` env). Channel must be in the tier; SMS and WhatsApp need paid access (never the trial), email works in the trial; requires `communications.write`; 500 messages per org per 24h |
 | Automations, campaigns | **Stored only.** Nothing runs them yet: no cron or worker, and `patients_affected`/`last_triggered` are just data |

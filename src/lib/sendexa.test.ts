@@ -1,6 +1,29 @@
 import crypto from "crypto";
-import { describe, it, expect } from "vitest";
-import { mapSendexaStatus, textToHtml, validSendexaSignature } from "./sendexa";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { mapSendexaStatus, sendSendexaEmail, textToHtml, validSendexaSignature } from "./sendexa";
+
+describe("sendSendexaEmail", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const capture = () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ messageId: "E-1" }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    return () => JSON.parse((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+  };
+
+  it("sends fromName and replyTo when given", async () => {
+    const body = capture();
+    await sendSendexaEmail({ to: "p@x.co", subject: "s", html: "<p>h</p>", text: "h", fromName: "Smile Dental via KeptCare", replyTo: "desk@smile.co.za" });
+    expect(body()).toMatchObject({ fromName: "Smile Dental via KeptCare", replyTo: "desk@smile.co.za" });
+  });
+
+  it("leaves them out when not set", async () => {
+    const body = capture();
+    await sendSendexaEmail({ to: "p@x.co", subject: "s", html: "<p>h</p>", text: "h" });
+    expect(body()).not.toHaveProperty("fromName");
+    expect(body()).not.toHaveProperty("replyTo");
+  });
+});
 
 describe("validSendexaSignature", () => {
   const secret = "whsec_test";

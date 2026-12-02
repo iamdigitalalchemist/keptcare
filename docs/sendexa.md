@@ -69,7 +69,9 @@ and the server log names the missing variables. The other channels keep working.
   the Meta-approved template name. Its `variables` list, in order, fills `{{1}}`,
   `{{2}}`, and so on.
 - **Email:** sent as escaped HTML plus a plain-text copy. A template's `subject`
-  is rendered with the same variables.
+  is rendered with the same variables. The sender name is "<Practice> via
+  KeptCare" (`fromName`), and replies go to the practice email from Settings
+  (`replyTo`), when one is set.
 - **Guards:** the patient must belong to the caller's organisation and have
   consent for the channel. They also need a valid phone number or email address.
 

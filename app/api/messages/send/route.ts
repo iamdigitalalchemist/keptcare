@@ -85,7 +85,7 @@ export async function POST(req: Request) {
     }),
     supabaseAdmin
       .from("organisations")
-      .select("subscription_tier, subscription_active, subscription_period_end, trial_ends_at, status")
+      .select("subscription_tier, subscription_active, subscription_period_end, trial_ends_at, status, email")
       .eq("id", authed.organisationId)
       .maybeSingle(),
     supabaseAdmin
@@ -203,6 +203,9 @@ export async function POST(req: Request) {
         subject,
         html: textToHtml(text),
         text,
+        // Patients see the practice, and replies go to the practice, not to our no-reply address.
+        fromName: `${authed.organisationName} via KeptCare`,
+        replyTo: org.email?.trim() || undefined,
       });
     }
   } catch (err) {
