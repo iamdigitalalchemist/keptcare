@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/integrations/supabase/admin";
 import { validCronRequest } from "@/lib/cron";
+import { runDailyBillingEmails } from "@/lib/billing-emails";
 
 export const runtime = "nodejs";
 
@@ -17,5 +18,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "Patient status refresh failed" }, { status: 500 });
   }
 
-  return NextResponse.json({ patientsRegraded });
+  const billingEmails = await runDailyBillingEmails();
+
+  return NextResponse.json({ patientsRegraded, billingEmails });
 }

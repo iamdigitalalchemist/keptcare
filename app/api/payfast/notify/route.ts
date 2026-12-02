@@ -9,6 +9,7 @@ import {
   type Tier,
 } from "@/lib/payfast";
 import { setSubscriptionNextRun } from "@/lib/payfast-api";
+import { sendBillingEmail } from "@/lib/billing-emails";
 
 export const runtime = "nodejs";
 
@@ -168,6 +169,7 @@ export async function POST(req: Request) {
         })
         .eq("id", organisationId);
       if (error) console.error("[payfast] failed to activate org", error);
+      else await sendReceipt(organisationId, checkoutTier, data, periodEnd);
 
       // Anchor the billing schedule: R0 today, first R3,500 charge on the day
       // the trial ends, then monthly on that date.
@@ -199,6 +201,7 @@ export async function POST(req: Request) {
         .update(update)
         .eq("id", organisationId);
       if (error) console.error("[payfast] failed to extend subscription", error);
+      else await sendReceipt(organisationId, expectedTier, data, update.subscription_period_end);
     }
   } else if (paymentStatus === "CANCELLED" && org?.payfast_token && data.token === org.payfast_token) {
     // The org's current subscription was cancelled at PayFast — let it lapse.
@@ -211,7 +214,22 @@ export async function POST(req: Request) {
       .eq("id", organisationId)
       .eq("payfast_token", data.token);
     if (error) console.error("[payfast] failed to record cancellation", error);
+    else await sendBillingEmail(organisationId, data.token, { kind: "cancelled", accessUntil: org.subscription_period_end ?? null });
   }
 
   return new NextResponse("OK", { status: 200 });
+}
+
+// Receipt for a real charge; the R0 trial card setup isn't a payment.
+async function sendReceipt(organisationId: string, tier: Tier, data: Record<string, string>, paidUntil: string) {
+  const amountZar = Number(data.amount_gross);
+  if (!(amountZar > 0) || !data.pf_payment_id) return;
+  await sendBillingEmail(organisationId, data.pf_payment_id, {
+    kind: "receipt",
+    tier,
+    amountZar,
+    paidAt: new Date().toISOString(),
+    paidUntil,
+    reference: data.pf_payment_id,
+  });
 }

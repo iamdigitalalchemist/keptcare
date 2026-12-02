@@ -34,6 +34,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      billing_emails: {
+        Row: {
+          created_at: string
+          kind: string
+          organisation_id: string
+          ref: string
+          sent_to: string
+        }
+        Insert: {
+          created_at?: string
+          kind: string
+          organisation_id: string
+          ref: string
+          sent_to: string
+        }
+        Update: {
+          created_at?: string
+          kind?: string
+          organisation_id?: string
+          ref?: string
+          sent_to?: string
+        }
+        Relationships: []
+      }
       alerts: {
         Row: {
           alert_date: string
