@@ -209,6 +209,17 @@ export default function PatientDetail() {
             <Badge variant={patient.consentEmail ? "default" : "outline"} className={patient.consentEmail ? "" : "opacity-40"}>Email {patient.consentEmail ? "✓" : "✗"}</Badge>
             <Badge variant={patient.consentWhatsapp ? "default" : "outline"} className={patient.consentWhatsapp ? "" : "opacity-40"}>WhatsApp {patient.consentWhatsapp ? "✓" : "✗"}</Badge>
           </div>
+          {([
+            ["SMS", patient.consentSms, patient.smsOptedOutAt],
+            ["Email", patient.consentEmail, patient.emailOptedOutAt],
+            ["WhatsApp", patient.consentWhatsapp, patient.whatsappOptedOutAt],
+          ] as const)
+            .filter(([, consent, optedOutAt]) => !consent && optedOutAt)
+            .map(([label, , optedOutAt]) => (
+              <p key={label} className="text-xs text-muted-foreground mt-2">
+                Opted out of {label} on {formatDate(optedOutAt)}
+              </p>
+            ))}
         </CardContent>
       </Card>
 

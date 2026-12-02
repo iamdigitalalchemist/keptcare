@@ -34,6 +34,87 @@ export type Database = {
   }
   public: {
     Tables: {
+      message_queue: {
+        Row: {
+          attempts: number
+          send_after: string
+          channel: string
+          claimed_at: string | null
+          communication_log_id: string | null
+          created_at: string
+          error: string | null
+          id: string
+          idempotency_key: string
+          organisation_id: string
+          patient_id: string
+          processed_at: string | null
+          source: string
+          source_id: string
+          status: string
+          template_id: string | null
+        }
+        Insert: {
+          attempts?: number
+          send_after?: string
+          channel: string
+          claimed_at?: string | null
+          communication_log_id?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          idempotency_key: string
+          organisation_id: string
+          patient_id: string
+          processed_at?: string | null
+          source: string
+          source_id: string
+          status?: string
+          template_id?: string | null
+        }
+        Update: {
+          attempts?: number
+          send_after?: string
+          channel?: string
+          claimed_at?: string | null
+          communication_log_id?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          idempotency_key?: string
+          organisation_id?: string
+          patient_id?: string
+          processed_at?: string | null
+          source?: string
+          source_id?: string
+          status?: string
+          template_id?: string | null
+        }
+        Relationships: []
+      }
+      billing_emails: {
+        Row: {
+          created_at: string
+          kind: string
+          organisation_id: string
+          ref: string
+          sent_to: string
+        }
+        Insert: {
+          created_at?: string
+          kind: string
+          organisation_id: string
+          ref: string
+          sent_to: string
+        }
+        Update: {
+          created_at?: string
+          kind?: string
+          organisation_id?: string
+          ref?: string
+          sent_to?: string
+        }
+        Relationships: []
+      }
       alerts: {
         Row: {
           alert_date: string
@@ -700,6 +781,7 @@ export type Database = {
           payfast_token: string | null
           pending_tier: Database["public"]["Enums"]["subscription_tier"] | null
           phone: string | null
+          recall_interval_months: number
           slug: string | null
           status: string
           subscription_active: boolean
@@ -719,6 +801,7 @@ export type Database = {
           payfast_token?: string | null
           pending_tier?: Database["public"]["Enums"]["subscription_tier"] | null
           phone?: string | null
+          recall_interval_months?: number
           slug?: string | null
           status?: string
           subscription_active?: boolean
@@ -738,6 +821,7 @@ export type Database = {
           payfast_token?: string | null
           pending_tier?: Database["public"]["Enums"]["subscription_tier"] | null
           phone?: string | null
+          recall_interval_months?: number
           slug?: string | null
           status?: string
           subscription_active?: boolean
@@ -867,6 +951,9 @@ export type Database = {
           organisation_id: string
           phone: string | null
           revenue: number | null
+          sms_opted_out_at: string | null
+          whatsapp_opted_out_at: string | null
+          email_opted_out_at: string | null
           status: string
           tags: string[] | null
           updated_at: string
@@ -890,6 +977,9 @@ export type Database = {
           organisation_id: string
           phone?: string | null
           revenue?: number | null
+          sms_opted_out_at?: string | null
+          whatsapp_opted_out_at?: string | null
+          email_opted_out_at?: string | null
           status?: string
           tags?: string[] | null
           updated_at?: string
@@ -913,6 +1003,9 @@ export type Database = {
           organisation_id?: string
           phone?: string | null
           revenue?: number | null
+          sms_opted_out_at?: string | null
+          whatsapp_opted_out_at?: string | null
+          email_opted_out_at?: string | null
           status?: string
           tags?: string[] | null
           updated_at?: string
@@ -1186,10 +1279,18 @@ export type Database = {
         Returns: Json
       }
       get_platform_admin_overview: { Args: never; Returns: Json }
+      mark_due_campaigns_sent: { Args: never; Returns: number }
+      campaign_stats: {
+        Args: { _organisation_id: string }
+        Returns: { campaign_id: string; queued: number; sent: number; delivered: number; failed: number; skipped: number }[]
+      }
+      enqueue_automation_messages: { Args: never; Returns: number }
+      refresh_patient_statuses: { Args: never; Returns: number }
       get_platform_organisation_detail: {
         Args: { _organisation_id: string }
         Returns: Json
       }
+      opt_out_phone: { Args: { _e164: string }; Returns: number }
       has_org_permission: {
         Args: {
           _organisation_id: string

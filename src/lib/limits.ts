@@ -26,6 +26,10 @@ export const UNLIMITED = Number.POSITIVE_INFINITY;
 /** Max messages an organisation can send in any rolling 24 hours, all channels. */
 export const DAILY_MESSAGE_CAP = 500;
 
+// shortcut: no price until messaging pricing is decided (#25); set it to show a rand estimate when confirming SMS campaigns.
+/** Cost of one SMS part in ZAR, or null to show part counts only. */
+export const SMS_PART_COST_ZAR: number | null = null;
+
 /** Human-readable limit for tooltips/messages, e.g. "1,000" or "Unlimited". */
 export function limitLabel(value: number): string {
   return value === UNLIMITED ? "Unlimited" : value.toLocaleString("en-ZA");

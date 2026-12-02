@@ -13,6 +13,7 @@ export interface Organisation {
   logo_url: string | null;
   phone: string | null;
   website: string | null;
+  recall_interval_months?: number;
   subscription_tier: Tier;
   trial_ends_at: string;
   subscription_active: boolean;

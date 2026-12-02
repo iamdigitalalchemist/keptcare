@@ -18,6 +18,7 @@ export default function SettingsPage() {
     logoUrl: "",
     phone: "",
     website: "",
+    recallMonths: "6",
   });
   const [saving, setSaving] = useState(false);
   const canManageOrganisation = hasPermission("organisation.manage");
@@ -30,6 +31,7 @@ export default function SettingsPage() {
       logoUrl: organisation.logo_url ?? "",
       phone: organisation.phone ?? "",
       website: organisation.website ?? "",
+      recallMonths: String(organisation.recall_interval_months ?? 6),
     });
   }, [organisation]);
 
@@ -54,6 +56,11 @@ export default function SettingsPage() {
   const saveOrganisation = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!organisation?.id || !canManageOrganisation) return;
+    const recallMonths = Number(form.recallMonths);
+    if (!Number.isInteger(recallMonths) || recallMonths < 1 || recallMonths > 36) {
+      toast.error("Recall interval must be a whole number of months between 1 and 36.");
+      return;
+    }
 
     setSaving(true);
     const { error } = await supabase
@@ -64,6 +71,7 @@ export default function SettingsPage() {
         logo_url: form.logoUrl || null,
         phone: form.phone.trim() || null,
         website: form.website.trim() || null,
+        recall_interval_months: recallMonths,
       })
       .eq("id", organisation.id);
     setSaving(false);
@@ -158,6 +166,22 @@ export default function SettingsPage() {
                 disabled={loading || !canManageOrganisation}
                 onChange={(event) => setForm((current) => ({ ...current, website: event.target.value }))}
               />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="recallMonths">Recall interval (months)</Label>
+              <Input
+                id="recallMonths"
+                type="number"
+                min={1}
+                max={36}
+                value={form.recallMonths}
+                disabled={loading || !canManageOrganisation}
+                aria-describedby="recallMonthsHelp"
+                onChange={(event) => setForm((current) => ({ ...current, recallMonths: event.target.value }))}
+              />
+              <p id="recallMonthsHelp" className="text-xs text-muted-foreground">
+                Patients are overdue once their last visit is older than this, and inactive after 12 months.
+              </p>
             </div>
           </div>
           <Separator />
