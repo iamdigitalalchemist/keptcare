@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { useSubscription } from "@/contexts/SubscriptionContext";
 import { limitViolation } from "@/lib/limits";
+import { fetchAllRows } from "@/lib/utils";
 import type {
   Alert,
   Appointment,
@@ -332,21 +333,26 @@ async function fetchPracticeData(organisationId: string): Promise<PracticeData> 
     referralRecordsResult,
     patientSegmentsResult,
   ] = await Promise.all([
-    supabase.from("patients").select("*").eq("organisation_id", organisationId).order("last_visit", { ascending: false }),
-    supabase.from("appointments").select("*").eq("organisation_id", organisationId).order("appointment_date", { ascending: false }),
-    supabase.from("communication_logs").select("*").eq("organisation_id", organisationId).order("sent_at", { ascending: false }),
-    supabase.from("automation_rules").select("*").eq("organisation_id", organisationId).order("created_at", { ascending: false }),
-    supabase.from("message_templates").select("*").eq("organisation_id", organisationId).order("created_at", { ascending: false }),
-    supabase.from("campaigns").select("*").eq("organisation_id", organisationId).order("created_at", { ascending: false }),
-    supabase.from("alerts").select("*").eq("organisation_id", organisationId).order("alert_date", { ascending: false }),
-    supabase.from("loyalty_rewards").select("*").eq("organisation_id", organisationId).order("points_cost", { ascending: true }),
-    supabase
-      .from("loyalty_members")
-      .select("*, patients(first_name,last_name), loyalty_member_rewards(*, loyalty_rewards(*))")
-      .eq("organisation_id", organisationId)
-      .order("points", { ascending: false }),
-    supabase.from("referral_records").select("*").eq("organisation_id", organisationId).order("created_at", { ascending: false }),
-    supabase.from("patient_segments").select("*").eq("organisation_id", organisationId).order("created_at", { ascending: true }),
+    // Ordering by id as well keeps pages stable when the main sort column has ties.
+    fetchAllRows((from, to) => supabase.from("patients").select("*").eq("organisation_id", organisationId).order("last_visit", { ascending: false }).order("id").range(from, to)),
+    fetchAllRows((from, to) => supabase.from("appointments").select("*").eq("organisation_id", organisationId).order("appointment_date", { ascending: false }).order("id").range(from, to)),
+    fetchAllRows((from, to) => supabase.from("communication_logs").select("*").eq("organisation_id", organisationId).order("sent_at", { ascending: false }).order("id").range(from, to)),
+    fetchAllRows((from, to) => supabase.from("automation_rules").select("*").eq("organisation_id", organisationId).order("created_at", { ascending: false }).order("id").range(from, to)),
+    fetchAllRows((from, to) => supabase.from("message_templates").select("*").eq("organisation_id", organisationId).order("created_at", { ascending: false }).order("id").range(from, to)),
+    fetchAllRows((from, to) => supabase.from("campaigns").select("*").eq("organisation_id", organisationId).order("created_at", { ascending: false }).order("id").range(from, to)),
+    fetchAllRows((from, to) => supabase.from("alerts").select("*").eq("organisation_id", organisationId).order("alert_date", { ascending: false }).order("id").range(from, to)),
+    fetchAllRows((from, to) => supabase.from("loyalty_rewards").select("*").eq("organisation_id", organisationId).order("points_cost", { ascending: true }).order("id").range(from, to)),
+    fetchAllRows((from, to) =>
+      supabase
+        .from("loyalty_members")
+        .select("*, patients(first_name,last_name), loyalty_member_rewards(*, loyalty_rewards(*))")
+        .eq("organisation_id", organisationId)
+        .order("points", { ascending: false })
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAllRows((from, to) => supabase.from("referral_records").select("*").eq("organisation_id", organisationId).order("created_at", { ascending: false }).order("id").range(from, to)),
+    fetchAllRows((from, to) => supabase.from("patient_segments").select("*").eq("organisation_id", organisationId).order("created_at", { ascending: true }).order("id").range(from, to)),
   ]);
 
   const results = [
