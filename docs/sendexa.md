@@ -69,12 +69,32 @@ and the server log names the missing variables. The other channels keep working.
   the Meta-approved template name. Its `variables` list, in order, fills `{{1}}`,
   `{{2}}`, and so on.
 - **Email:** sent as escaped HTML plus a plain-text copy. A template's `subject`
-  is rendered with the same variables.
+  is rendered with the same variables. The sender name is "<Practice> via
+  KeptCare" (`fromName`), and replies go to the practice email from Settings
+  (`replyTo`), when one is set.
 - **Guards:** the patient must belong to the caller's organisation and have
   consent for the channel. They also need a valid phone number or email address.
 
 The response is `{ id, status, logId }`. Sendexa's `messageId` is stored in
 `provider_message_sid`.
+
+## Opt-out (#14)
+
+- **Email:** every patient email ends with an unsubscribe link to `/unsubscribe?token=…`.
+  The token is the patient id plus an HMAC, derived from `SUPABASE_SERVICE_ROLE_KEY`,
+  so rotating that key breaks old links. Opening the link changes nothing; the patient
+  confirms with a button, which sets `consent_email = false` and `email_opted_out_at`.
+- **SMS / WhatsApp:** a reply of STOP (or UNSUBSCRIBE, CANCEL, END, QUIT, OPT OUT) on
+  any `*.inbound` webhook event opts that phone number out of SMS and WhatsApp at
+  every practice. The sender ID is shared, so we can't tell which practice the reply
+  was meant for. Sets `consent_sms` / `consent_whatsapp = false` and the `*_opted_out_at` dates.
+- **Marketing SMS:** campaigns and automations append "Reply STOP to opt out"
+  (`withSmsOptOut` in `src/lib/opt-out.ts`). One-off messages from the patient page don't.
+- The patient page shows the date a patient opted themself out.
+
+**Unverified:** Sendexa documents inbound for WhatsApp (`message.inbound`, `data.from`,
+`data.text.body`) but not for SMS. Ask Sendexa whether SMS replies reach the webhook,
+then test with a real STOP.
 
 ## Delivery webhook
 
@@ -83,6 +103,8 @@ Failed, expired, bounced and spam events set it to `failed`. Queued and sent
 events are ignored.
 
 **Unverified (check with a real send):**
+- The general webhook docs sign with `X-Signature`; the email and WhatsApp pages say
+  `X-Sendexa-Signature`. The route accepts either.
 - Sendexa's docs show both a flat payload (`{ messageId, status }`) and
   `{ event, data }`. The route accepts either.
 - The docs don't show the request format for WhatsApp templates. The code uses

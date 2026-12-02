@@ -108,6 +108,9 @@ function mapPatient(row: any): Patient {
     consentSms: Boolean(row.consent_sms),
     consentEmail: Boolean(row.consent_email),
     consentWhatsapp: Boolean(row.consent_whatsapp),
+    smsOptedOutAt: row.sms_opted_out_at ?? null,
+    whatsappOptedOutAt: row.whatsapp_opted_out_at ?? null,
+    emailOptedOutAt: row.email_opted_out_at ?? null,
     notes: row.notes ?? "",
     revenue: Number(row.revenue ?? 0),
   };
